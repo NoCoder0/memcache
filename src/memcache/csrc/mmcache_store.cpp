@@ -689,7 +689,7 @@ std::vector<int> MmcacheStore::BatchPutFromLayers(const std::vector<std::string>
     TP_TRACE_BEGIN(TP_MMC_PY_BATCH_PUT_LAYERS);
     std::vector<MmcBufferArray> bufferArrays;
     GetBufferArrays(batchSize, type, buffers, sizes, bufferArrays);
-    auto ret = MmcClientDefault::GetInstance()->BatchPut(keys, bufferArrays, options, ALLOC_RANDOM, results);
+    auto ret = MmcClientDefault::GetInstance()->BatchPut(keys, bufferArrays, options, ALLOC_ARRANGE, results);
     TP_TRACE_END(TP_MMC_PY_BATCH_PUT_LAYERS, ret);
     (void)ret;
     for (size_t i = 0; i < batchSize; i++) {

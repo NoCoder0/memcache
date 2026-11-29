@@ -1344,7 +1344,7 @@ Result MmcClientDefault::BatchMalloc(const std::vector<std::string> &keys, const
     }
 
     // alloc blobs
-    uint32_t flags = ALLOC_RANDOM | ALLOC_FLAGS_GVA_MALLOC_MASK;
+    uint32_t flags = ALLOC_ARRANGE | ALLOC_FLAGS_GVA_MALLOC_MASK;
     uint64_t operateId = GenerateOperateId(rankId_);
     BatchAllocRequest request(keys, {}, flags, operateId, leaseTtlMs);
     for (const auto &size : sizes) {
