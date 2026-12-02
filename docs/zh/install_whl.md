@@ -69,6 +69,14 @@ MetaService.setup(config)
 MetaService.main()
 ```
 
+如需单副本 DRAM 优先落在指定服务上，在启动上述 Python 进程前设置 `MMC_DRAM_FALLBACK_RANKS`，例如：
+
+```bash
+export MMC_DRAM_FALLBACK_RANKS='[4,1,7]'
+```
+
+该列表使用本轮实际注册的 SID。MetaService 先尝试写入者的首选 SID，再按列表顺序尝试，最后使用原有同介质回退；修改后需重启 MetaService。未设置时保留原策略，详见[配置项说明](./memcache_config.md)。
+
 **2. 启动LocalService**
 
 LocalService作为客户端，以whl形式作为共享库提供API供应用进程调用加载，以下是通过Python接口设置配置项的一个简单示例。

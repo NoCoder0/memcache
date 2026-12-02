@@ -116,6 +116,8 @@ export MMC_META_CONFIG_PATH=/usr/local/memcache_hybrid/latest/config/mmc-meta.co
 
 **3. 启动MetaService**
 
+如需指定单副本 DRAM 的回退服务顺序，在启动命令前设置环境变量，例如 `export MMC_DRAM_FALLBACK_RANKS='[4,1,7]'`。SID 必须按本轮实际注册关系填写；未设置时保留原策略，修改后需重启 MetaService。详细规则见[配置项说明](./memcache_config.md)。
+
 ```bash
 /usr/local/memcache_hybrid/latest/aarch64-linux/bin/mmc_meta_service
 ```

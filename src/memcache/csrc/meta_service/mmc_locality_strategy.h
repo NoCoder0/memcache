@@ -44,7 +44,8 @@ using MmcAllocators = std::map<MmcLocation, MmcBlobAllocatorPtr>;
 class MmcLocalityStrategy : public MmcReferable {
 public:
     static Result ArrangeLocality(const MmcAllocators &allocators, const AllocOptions &allocReq,
-                                  std::vector<MmcMemBlobPtr> &blobs, std::unordered_set<uint32_t> &excludeRanks)
+                                  std::vector<MmcMemBlobPtr> &blobs, std::unordered_set<uint32_t> &excludeRanks,
+                                  const std::vector<uint32_t> &dramFallbackRanks = {})
     {
         if (allocators.empty()) {
             MMC_LOG_ERROR("Cannot allocate blob, allocators empty");
@@ -55,10 +56,13 @@ public:
             return MMC_ERROR;
         }
         size_t allocatedCount = 0;
-        if (!allocReq.preferredRank_.empty() && excludeRanks.find(allocReq.preferredRank_[0]) == excludeRanks.end()) {
+        auto tryRank = [&](uint32_t rank) {
+            if (excludeRanks.count(rank) != 0) {
+                return false;
+            }
             MmcLocation location{};
             location.mediaType_ = static_cast<MediaType>(allocReq.mediaType_);
-            location.rank_ = allocReq.preferredRank_[0];
+            location.rank_ = rank;
             auto itPrefer = allocators.find(location);
             if (itPrefer != allocators.end()) {
                 auto allocator = itPrefer->second;
@@ -66,13 +70,24 @@ public:
                 if (blob != nullptr) {
                     excludeRanks.insert(location.rank_);
                     blobs.push_back(blob);
-                    allocatedCount++;
+                    return true;
                 }
             }
+            return false;
+        };
+        if (!allocReq.preferredRank_.empty() && tryRank(allocReq.preferredRank_.front())) {
+            ++allocatedCount;
         }
 
         if (allocatedCount == allocReq.numBlobs_) {
             return MMC_OK;
+        }
+        if (allocReq.mediaType_ == MEDIA_DRAM && allocReq.numBlobs_ == 1 && !allocReq.preferredRank_.empty()) {
+            for (uint32_t rank : dramFallbackRanks) {
+                if (rank != allocReq.preferredRank_.front() && tryRank(rank)) {
+                    return MMC_OK;
+                }
+            }
         }
 
         AllocOptions tmpAllocReq = allocReq;

@@ -122,6 +122,12 @@
 | ock.mmc.dynamic_config.enable                  | bool       | optional     | true                 | true/false                                                                            | Enable dynamic config polling. When enabled, LocalService periodically checks the config file for `meta_service_url`, `config_store_url`, `log_level` and client tunables (`retry_milliseconds`, `aggregate.io/num`, `batch_option.chunk.size/count`) changes and applies them without restart          |
 | ock.mmc.dynamic_config.interval                | integer    | optional     | 5                    | [1, 300]                                                                              | Polling interval in seconds for dynamic config file check                                                                                                                                                                                |
 
+## 单副本 DRAM 写入的回退顺序
+
+在运行 MetaService 的进程上设置环境变量，例如 `MMC_DRAM_FALLBACK_RANKS='[4,1,7]'`。
+对使用 `ALLOC_ARRANGE` 的单副本 DRAM 分配，先尝试写入者的首选 SID，再依次尝试列表中已挂载且能容纳该对象的 SID，最后使用原有的同介质随机回退。
+列表使用本轮实际注册的 SID，重复项取第一次出现的位置。未设置或空列表使用原回退策略，格式错误记录警告并忽略整个列表。修改后需要重启 MetaService。
+
 ## client-only（init_bm=False）etcd HA 部署说明
 
 PD/DP 分离等场景下，仅持有元数据、不创建 BM 的客户端进程（`init_bm=False`，如 vLLM 调度器）在 etcd HA 模式下需要发现 MetaService 的动态端口，部署需满足：

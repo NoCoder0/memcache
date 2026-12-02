@@ -12,6 +12,7 @@
 #ifndef MEM_FABRIC_MMC_GLOBAL_ALLOCATOR_H
 #define MEM_FABRIC_MMC_GLOBAL_ALLOCATOR_H
 
+#include <cstdlib>
 #include "nlohmann/json.hpp"
 
 #include "mmc_blob_allocator.h"
@@ -534,6 +535,33 @@ public:
     }
 
 private:
+    static std::vector<uint32_t> LoadDramFallbackRanks()
+    {
+        const char *value = std::getenv("MMC_DRAM_FALLBACK_RANKS");
+        if (value == nullptr || *value == '\0') {
+            return {};
+        }
+        const auto ranks = nlohmann::json::parse(value, nullptr, false);
+        std::vector<uint32_t> result;
+        if (ranks.is_array()) {
+            for (const auto &rank : ranks) {
+                if (!rank.is_number_unsigned() || rank.get<uint64_t>() > std::numeric_limits<uint32_t>::max()) {
+                    MMC_LOG_WARN("Invalid SID in MMC_DRAM_FALLBACK_RANKS, using default fallback");
+                    return {};
+                }
+                auto sid = rank.get<uint32_t>();
+                if (std::find(result.begin(), result.end(), sid) == result.end()) {
+                    result.push_back(sid);
+                }
+            }
+            return result;
+        }
+        MMC_LOG_WARN("MMC_DRAM_FALLBACK_RANKS expects a JSON array, using default fallback");
+        return {};
+    }
+
+    const std::vector<uint32_t> dramFallbackRanks_ = LoadDramFallbackRanks();
+
     Result InnerAlloc(const AllocOptions &allocReq, std::vector<MmcMemBlobPtr> &blobs,
                       std::unordered_set<uint32_t> &excludeRanks) const
     {
@@ -544,7 +572,8 @@ private:
         Result ret;
         switch (allocReq.flags_ & 0xFF) {
             case ALLOC_ARRANGE:
-                ret = MmcLocalityStrategy::ArrangeLocality(allocators_, allocReq, blobs, excludeRanks);
+                ret = MmcLocalityStrategy::ArrangeLocality(allocators_, allocReq, blobs, excludeRanks,
+                                                           dramFallbackRanks_);
                 break;
 
             case ALLOC_FORCE_BY_RANK:
